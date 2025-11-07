@@ -1,0 +1,40 @@
+package com.school.management.system.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+@CrossOrigin(origins = "*", maxAge = 3600)
+@RestController
+@RequestMapping("/api/parent")
+@PreAuthorize("hasRole('PARENT')")
+public class ParentController {
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<?> getParentDashboard() {
+        // TODO: Call ParentService to get their child's details, marks, attendance, fees
+        return ResponseEntity.ok("Parent Dashboard Data (Child's Info)");
+    }
+    
+    // --- Fee Payment ---
+    @PostMapping("/fees/pay")
+    public ResponseEntity<?> payFees(/* Payment DTO here */) {
+        // TODO: Call FeesService to process the payment and update the fee status
+        // This would ideally integrate with a payment gateway in a real application
+        return ResponseEntity.ok("Fee payment successful");
+    }
+
+    // --- Download Report ---
+    @GetMapping("/reports/download/{studentId}")
+    public ResponseEntity<?> downloadPerformanceReport(@PathVariable Long studentId) {
+        // TODO: Call a service to fetch the pre-generated report for the child
+        return ResponseEntity.ok("Downloading student report");
+    }
+
+    // --- Update Child's Info ---
+    @PutMapping("/student/update")
+    public ResponseEntity<?> updateChildDetails(/* DTO with limited fields */) {
+        // TODO: Call a service to update limited details (e.g., address, contact)
+        return ResponseEntity.ok("Child's information updated successfully");
+    }
+}

@@ -1,0 +1,36 @@
+package com.school.management.system.service;
+
+import com.school.management.system.entity.ClassDetails;
+import com.school.management.system.entity.Student;
+import com.school.management.system.entity.Teacher;
+import com.school.management.system.payload.request.ClassRequestDTO;
+import com.school.management.system.payload.request.StudentRequestDTO;
+import com.school.management.system.payload.request.StudentWithParentDTO;
+import com.school.management.system.payload.request.TeacherRequestDTO;
+import com.school.management.system.payload.response.DashboardStatsDTO;
+import com.school.management.system.payload.response.FeeDetailsDTO;
+
+import java.util.List;
+import java.util.Map;
+
+public interface AdminService {
+	DashboardStatsDTO getDashboardStats();
+    List<Student> getAllStudents();
+    Teacher createTeacher(Teacher teacher);
+    List<Teacher> getAllTeachers();
+    Teacher createTeacher(TeacherRequestDTO teacherDTO);
+    List<FeeDetailsDTO> getAllFeeDetails();
+    List<ClassDetails> getAllClasses();
+    ClassDetails updateClass(Long classId, ClassRequestDTO classDTO); // NEW
+    void deleteClass(Long classId); // NEW
+    List<Teacher> getUnassignedTeachers();
+    ClassDetails createClass(ClassRequestDTO classDTO);
+    Student createStudent(StudentWithParentDTO studentWithParentDTO);
+    Teacher updateTeacher(Long teacherId, TeacherRequestDTO teacherDTO); // NEW
+    void deleteTeacher(Long teacherId);
+    
+//    Student createStudent(StudentRequestDTO studentDTO);
+    Student updateStudent(Long studentId, StudentRequestDTO studentDTO);
+    void deleteStudent(Long studentId);
+    // Add other management methods for classes, subjects, etc.
+}

@@ -1,0 +1,22 @@
+package com.school.management.system.service;
+
+import com.school.management.system.entity.Student;
+import com.school.management.system.entity.Teacher;
+import com.school.management.system.payload.request.StudentRequestDTO;
+import com.school.management.system.payload.response.FeeDetailsDTO;
+
+import java.util.List;
+import java.util.Map;
+
+public interface AdminService {
+    Map<String, Long> getDashboardStats();
+    List<Student> getAllStudents();
+    Teacher createTeacher(Teacher teacher);
+    List<Teacher> getAllTeachers();
+    List<FeeDetailsDTO> getAllFeeDetails();
+    
+    Student createStudent(StudentRequestDTO studentDTO);
+    Student updateStudent(Long studentId, StudentRequestDTO studentDTO);
+    void deleteStudent(Long studentId);
+    // Add other management methods for classes, subjects, etc.
+}

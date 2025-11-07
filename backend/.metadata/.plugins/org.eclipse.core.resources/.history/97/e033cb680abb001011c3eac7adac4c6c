@@ -1,0 +1,57 @@
+package com.school.management.system.service;
+
+import com.school.management.system.entity.ClassDetails;
+import com.school.management.system.entity.Student;
+import com.school.management.system.entity.Teacher;
+import com.school.management.system.payload.request.ClassRequestDTO;
+import com.school.management.system.payload.request.StudentRequestDTO;
+import com.school.management.system.payload.request.StudentWithParentDTO;
+import com.school.management.system.payload.request.TeacherRequestDTO;
+import com.school.management.system.payload.response.DashboardStatsDTO;
+import com.school.management.system.payload.response.FeeDetailsDTO;
+
+import java.util.List;
+
+public interface AdminService {
+
+    // ---------------------------------------------------------
+    // 📊 Dashboard & Overview
+    // ---------------------------------------------------------
+    DashboardStatsDTO getDashboardStats();
+
+    // ---------------------------------------------------------
+    // 🧑‍🏫 Teacher Management
+    // ---------------------------------------------------------
+    List<Teacher> getAllTeachers();
+    List<Teacher> getUnassignedTeachers();                 // Teachers not linked to any class
+    Teacher createTeacher(Teacher teacher);                // Direct entity creation (optional)
+    Teacher createTeacher(TeacherRequestDTO teacherDTO);   // DTO-based creation
+    Teacher updateTeacher(Long teacherId, TeacherRequestDTO teacherDTO);
+    void deleteTeacher(Long teacherId);
+
+    // ---------------------------------------------------------
+    // 🎓 Student Management
+    // ---------------------------------------------------------
+    List<Student> getAllStudents();
+    Student createStudent(StudentWithParentDTO studentWithParentDTO);
+    Student updateStudent(Long studentId, StudentRequestDTO studentDTO);
+    void deleteStudent(Long studentId);
+
+    // ---------------------------------------------------------
+    // 🏫 Class Management
+    // ---------------------------------------------------------
+    List<ClassDetails> getAllClasses();
+    ClassDetails createClass(ClassRequestDTO classDTO);
+    ClassDetails updateClass(Long classId, ClassRequestDTO classDTO);
+    void deleteClass(Long classId);
+
+    // ---------------------------------------------------------
+    // 💰 Fee Management
+    // ---------------------------------------------------------
+    List<FeeDetailsDTO> getAllFeeDetails();
+
+    // ---------------------------------------------------------
+    // ✨ Future Modules
+    // ---------------------------------------------------------
+    // Add methods for subjects, attendance, timetables, etc.
+}

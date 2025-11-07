@@ -1,0 +1,46 @@
+// ... imports
+import com.school.management.system.entity.ClassDetails;
+import com.school.management.system.entity.Teacher;
+import com.school.management.system.payload.request.ClassRequestDTO;
+import com.school.management.system.payload.request.TeacherRequestDTO;
+// ...
+
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+	
+    // ... autowiring ...
+    
+    // ... Dashboard, Student, and Fees endpoints are unchanged ...
+
+    // --- Teacher Management ---
+    @PostMapping("/teachers")
+    public ResponseEntity<Teacher> addTeacher(@Valid @RequestBody TeacherRequestDTO teacherDTO) {
+        Teacher newTeacher = adminService.createTeacher(teacherDTO);
+        return ResponseEntity.ok(newTeacher);
+    }
+    
+    @GetMapping("/teachers")
+    public ResponseEntity<List<Teacher>> getAllTeachers() {
+        return ResponseEntity.ok(adminService.getAllTeachers());
+    }
+
+    // --- Class Management ---
+    @PostMapping("/classes")
+    public ResponseEntity<ClassDetails> createClass(@Valid @RequestBody ClassRequestDTO classDTO) {
+        ClassDetails newClass = adminService.createClass(classDTO);
+        return ResponseEntity.ok(newClass);
+    }
+
+    @GetMapping("/classes")
+    public ResponseEntity<List<ClassDetails>> getAllClasses() {
+        return ResponseEntity.ok(adminService.getAllClasses());
+    }
+
+    // --- Subject Management (can be implemented with the same simple pattern) ---
+    @PostMapping("/subjects")
+    public ResponseEntity<?> createSubject(/* ... */) {
+        // ...
+        return ResponseEntity.ok("Subject created successfully");
+    }
+}

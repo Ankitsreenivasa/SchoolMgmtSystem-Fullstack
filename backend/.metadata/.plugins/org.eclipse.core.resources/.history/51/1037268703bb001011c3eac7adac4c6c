@@ -1,0 +1,9 @@
+@Data
+public class ClassRequestDTO {
+    @NotBlank
+    private String className;
+    @NotBlank
+    private String section;
+    @NotNull
+    private Long teacherId;
+}

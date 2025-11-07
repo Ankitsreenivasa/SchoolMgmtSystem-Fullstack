@@ -1,0 +1,10 @@
+package com.school.management.system.service;
+
+import com.school.management.system.entity.Attendance;
+import com.school.management.system.entity.Marks;
+
+public interface TeacherService {
+    Attendance markStudentAttendance(Attendance attendance);
+    Marks addOrUpdateStudentMarks(Marks marks);
+    byte[] generatePerformanceReport(Long studentId);
+}

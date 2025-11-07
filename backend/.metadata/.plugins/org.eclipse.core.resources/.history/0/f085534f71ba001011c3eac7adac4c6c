@@ -1,0 +1,5 @@
+package com.school.management.system.security.services;
+
+public class UserDetailsImpl {
+
+}

@@ -1,0 +1,47 @@
+package com.school.management.system.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+@CrossOrigin(origins = "*", maxAge = 3600)
+@RestController
+@RequestMapping("/api/teacher")
+@PreAuthorize("hasRole('TEACHER')")
+public class TeacherController {
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<?> getTeacherDashboard() {
+        // TODO: Call TeacherService to get assigned classes, students, etc.
+        return ResponseEntity.ok("Teacher Dashboard Data");
+    }
+    
+    // --- Attendance Management ---
+    @PostMapping("/attendance/{studentId}")
+    public ResponseEntity<?> markAttendance(@PathVariable Long studentId /*, DTO here */) {
+        // TODO: Call TeacherService to mark student attendance for the month
+        return ResponseEntity.ok("Attendance marked successfully");
+    }
+
+    // --- Marks Management ---
+    @PostMapping("/marks/{studentId}")
+    public ResponseEntity<?> addOrUpdateMarks(@PathVariable Long studentId /*, DTO here */) {
+        // TODO: Call TeacherService to add or update marks for a student
+        return ResponseEntity.ok("Marks updated successfully");
+    }
+
+    // --- Report Generation ---
+    @GetMapping("/reports/student/{studentId}")
+    public ResponseEntity<?> generateStudentReport(@PathVariable Long studentId) {
+        // TODO: Call TeacherService to generate a PDF performance report for the student
+        // This will likely return a byte array (PDF file)
+        return ResponseEntity.ok("PDF report generated");
+    }
+    
+    // --- Notification to Parents ---
+    @PostMapping("/notify/parent/{parentId}")
+    public ResponseEntity<?> sendNotificationToParent(@PathVariable Long parentId, @RequestBody String message) {
+        // TODO: Call a NotificationService to send a message to a parent
+        return ResponseEntity.ok("Notification sent to parent");
+    }
+}

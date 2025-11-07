@@ -1,0 +1,5 @@
+package com.school.management.system.controller;
+
+public class ParentController {
+
+}

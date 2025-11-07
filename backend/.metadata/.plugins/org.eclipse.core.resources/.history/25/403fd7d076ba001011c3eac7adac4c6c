@@ -1,0 +1,73 @@
+package com.school.management.system.service.implementation;
+
+import com.school.management.system.entity.Student;
+import com.school.management.system.entity.Teacher;
+import com.school.management.system.repository.StudentRepository;
+import com.school.management.system.repository.TeacherRepository;
+import com.school.management.system.service.AdminService;
+import com.school.management.system.service.EmailService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+public class AdminServiceImpl implements AdminService {
+
+    @Autowired
+    private StudentRepository studentRepository;
+
+    @Autowired
+    private TeacherRepository teacherRepository;
+    
+    @Autowired
+    private EmailService emailService;
+
+    @Override
+    public Map<String, Long> getDashboardStats() {
+        Map<String, Long> stats = new HashMap<>();
+        stats.put("totalStudents", studentRepository.count());
+        stats.put("totalTeachers", teacherRepository.count());
+        // Add more stats (e.g., total fees collected)
+        return stats;
+    }
+
+    @Override
+    public Student createStudent(Student student) {
+        // Business logic for creating a student
+        return studentRepository.save(student);
+    }
+
+    @Override
+    public List<Student> getAllStudents() {
+        return studentRepository.findAll();
+    }
+
+    @Override
+    public Teacher createTeacher(Teacher teacher) {
+        // Logic to set a temporary password and send credentials
+        String temporaryPassword = UUID.randomUUID().toString().substring(0, 8);
+        // You would typically hash this password before saving
+        // teacher.getUser().setPassword(passwordEncoder.encode(temporaryPassword));
+        
+        Teacher savedTeacher = teacherRepository.save(teacher);
+        
+        // Send credentials via email
+        emailService.sendCredentialsEmail(savedTeacher.getEmail(), savedTeacher.getUser().getUsername(), temporaryPassword);
+        
+        return savedTeacher;
+    }
+
+    @Override
+    public List<Teacher> getAllTeachers() {
+        return teacherRepository.findAll();
+    }
+}
+```---
+
+What would you like to do next? As a reminder, the recommended next step is to configure Swagger for API documentation.
+
+For example: **"Yes, create the Swagger (OpenAPI) configuration."**

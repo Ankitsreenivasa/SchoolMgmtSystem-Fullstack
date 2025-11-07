@@ -1,0 +1,52 @@
+package com.school.management.system.service.implementation;
+
+import com.school.management.system.entity.Attendance;
+import com.school.management.system.entity.Marks;
+import com.school.management.system.repository.AttendanceRepository;
+import com.school.management.system.repository.MarksRepository;
+import com.school.management.system.service.TeacherService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+@Service
+public class TeacherServiceImpl implements TeacherService {
+
+    @Autowired
+    private AttendanceRepository attendanceRepository;
+
+    @Autowired
+    private MarksRepository marksRepository;
+
+    @Override
+    public Attendance markStudentAttendance(Attendance attendance) {
+        // Calculate percentage before saving
+        double percentage = ((double) attendance.getNoOfDaysAttended() / attendance.getTotalWorkingDays()) * 100;
+        attendance.setPercentage(percentage);
+        attendance.setStatus(percentage >= 75 ? "GOOD" : "POOR");
+        return attendanceRepository.save(attendance);
+    }
+
+    @Override
+    public Marks addOrUpdateStudentMarks(Marks marks) {
+        // Logic to calculate grade based on marks
+        if (marks.getMarksObtained() >= 90) {
+            marks.setGrade("A+");
+        } else if (marks.getMarksObtained() >= 80) {
+            marks.setGrade("A");
+        } else {
+            marks.setGrade("B"); // Simplified
+        }
+        return marksRepository.save(marks);
+    }
+
+    @Override
+    public byte[] generatePerformanceReport(Long studentId) {
+        // TODO: Implement PDF generation logic here
+        // 1. Fetch student details, marks, and attendance from repositories.
+        // 2. Use a library like iText or Apache PDFBox to create a PDF document.
+        // 3. Populate the PDF with the fetched data.
+        // 4. Return the generated PDF as a byte array.
+        String reportContent = "PDF Report for Student ID: " + studentId;
+        return reportContent.getBytes();
+    }
+}

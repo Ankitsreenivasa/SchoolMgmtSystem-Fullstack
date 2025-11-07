@@ -1,0 +1,5 @@
+package com.school.management.system.security.jwt;
+
+public class JwtUtils {
+
+}

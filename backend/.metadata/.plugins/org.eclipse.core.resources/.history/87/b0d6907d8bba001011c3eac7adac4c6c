@@ -1,0 +1,46 @@
+package com.school.management.system.service.implementation;
+
+import com.school.management.system.entity.Student;
+import com.school.management.system.repository.*;
+import com.school.management.system.service.ParentService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Service
+public class ParentServiceImpl implements ParentService {
+
+    @Autowired
+    private StudentRepository studentRepository;
+    @Autowired
+    private MarksRepository marksRepository;
+    @Autowired
+    private AttendanceRepository attendanceRepository;
+    @Autowired
+    private FeesRepository feesRepository;
+
+    @Override
+    public Map<String, Object> getChildDashboard(Long parentId) {
+        Map<String, Object> dashboardData = new HashMap<>();
+        // In a real scenario, you'd find the student by parentId
+        // Student student = studentRepository.findByParentId(parentId);
+        // dashboardData.put("studentInfo", student);
+        // dashboardData.put("marks", marksRepository.findByStudent(student));
+        // dashboardData.put("attendance", attendanceRepository.findByStudent(student));
+        // dashboardData.put("fees", feesRepository.findByStudent(student));
+        return dashboardData;
+    }
+
+    @Override
+    public Student updateChildInfo(Student student) {
+        // Find the existing student and update only allowed fields (e.g., address, contact)
+        Student existingStudent = studentRepository.findById(student.getId()).orElse(null);
+        if (existingStudent != null) {
+            // existingStudent.setAddress(student.getAddress());
+            return studentRepository.save(existingStudent);
+        }
+        return null;
+    }
+}

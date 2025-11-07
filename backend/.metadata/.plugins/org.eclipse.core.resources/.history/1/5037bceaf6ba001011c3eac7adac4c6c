@@ -1,0 +1,55 @@
+package com.school.management.system.controller;
+
+import com.school.management.system.entity.Attendance;
+import com.school.management.system.entity.Marks;
+import com.school.management.system.payload.request.AttendanceRequestDTO;
+import com.school.management.system.payload.request.MarksRequestDTO;
+import com.school.management.system.payload.response.TeacherDashboardDTO;
+import com.school.management.system.service.TeacherService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
+
+@CrossOrigin(origins = "*", maxAge = 3600)
+@RestController
+@RequestMapping("/api/teacher")
+@PreAuthorize("hasRole('TEACHER')")
+public class TeacherController {
+
+    @Autowired
+    private TeacherService teacherService;
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<TeacherDashboardDTO> getTeacherDashboard() {
+        TeacherDashboardDTO dashboardData = teacherService.getTeacherDashboard();
+        return ResponseEntity.ok(dashboardData);
+    }
+    
+    @PostMapping("/attendance")
+    public ResponseEntity<Attendance> markAttendance(@Valid @RequestBody AttendanceRequestDTO attendanceDTO) {
+        Attendance savedAttendance = teacherService.markStudentAttendance(attendanceDTO);
+        return ResponseEntity.ok(savedAttendance);
+    }
+
+    @PostMapping("/marks")
+    public ResponseEntity<Marks> addOrUpdateMarks(@Valid @RequestBody MarksRequestDTO marksDTO) {
+        Marks savedMarks = teacherService.addOrUpdateStudentMarks(marksDTO);
+        return ResponseEntity.ok(savedMarks);
+    }
+
+    @GetMapping("/reports/student/{studentId}")
+    public ResponseEntity<byte[]> generateStudentReport(@PathVariable Long studentId) {
+        byte[] reportBytes = teacherService.generatePerformanceReport(studentId);
+        
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDispositionFormData("filename", "student-report-" + studentId + ".pdf");
+
+        return ResponseEntity.ok().headers(headers).body(reportBytes);
+    }
+}

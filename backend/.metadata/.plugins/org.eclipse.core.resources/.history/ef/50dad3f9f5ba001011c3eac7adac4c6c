@@ -1,0 +1,96 @@
+package com.school.management.system.service.implementation;
+
+import com.school.management.system.entity.*;
+import com.school.management.system.payload.request.StudentUpdateRequestDTO;
+import com.school.management.system.payload.response.ParentDashboardDTO;
+import com.school.management.system.repository.*;
+import com.school.management.system.security.services.UserDetailsImpl;
+import com.school.management.system.service.ParentService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+import javax.transaction.Transactional;
+
+@Service
+public class ParentServiceImpl implements ParentService {
+
+    @Autowired
+    private StudentRepository studentRepository;
+    @Autowired
+    private MarksRepository marksRepository;
+    @Autowired
+    private AttendanceRepository attendanceRepository;
+    @Autowired
+    private FeesRepository feesRepository;
+    @Autowired
+    private ParentRepository parentRepository;
+
+    @Override
+    public ParentDashboardDTO getChildDashboard() {
+        // Get the currently authenticated user's details
+        UserDetailsImpl userDetails = (UserDetailsImpl) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        Long userId = userDetails.getId();
+
+        // Find the parent profile linked to this user
+        Parent parent = parentRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Parent profile not found for the logged-in user."));
+
+        // Find the student linked to this parent
+        Student student = studentRepository.findByParentId(parent.getId())
+                .orElseThrow(() -> new RuntimeException("No student found for this parent."));
+
+        // Fetch all related data for the student
+        Fees fees = feesRepository.findByStudentId(student.getId()).orElse(null);
+        List<Attendance> attendance = attendanceRepository.findByStudentId(student.getId());
+        List<Marks> marks = marksRepository.findByStudentId(student.getId());
+        
+        // Assemble the DTO and return it
+        return new ParentDashboardDTO(student, fees, attendance, marks);
+    }
+
+    @Override
+    public Student updateChildInfo(Student student) {
+        // Find the existing student and update only allowed fields (e.g., address, contact)
+        Student existingStudent = studentRepository.findById(student.getId()).orElse(null);
+        if (existingStudent != null) {
+            // existingStudent.setAddress(student.getAddress());
+            return studentRepository.save(existingStudent);
+        }
+        return null;
+    }
+    
+    @Override
+    @Transactional
+    public Student updateChildInfo(StudentUpdateRequestDTO updateRequest) {
+        // Get the currently logged-in parent
+        UserDetailsImpl userDetails = (UserDetailsImpl) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        Parent parent = parentRepository.findByUserId(userDetails.getId())
+                .orElseThrow(() -> new RuntimeException("Parent profile not found."));
+
+        // Find the student securely linked to THIS parent
+        Student student = studentRepository.findByParentId(parent.getId())
+                .orElseThrow(() -> new RuntimeException("No student found for this parent account."));
+        
+        // Update only the allowed fields
+        student.setAddress(updateRequest.getAddress());
+        student.setContactPhone(updateRequest.getContactPhone());
+
+        // Save and return the updated student
+        return studentRepository.save(student);
+    }
+
+    @Override
+    public byte[] downloadPerformanceReport(Long studentId) {
+        // This is a placeholder. A real implementation would use a PDF library.
+        // TODO: Verify the studentId belongs to the currently logged-in parent for security.
+        
+        // Example: Using a PDF generation service
+        // return pdfGenerationService.generateStudentReport(studentId);
+        
+        String reportContent = "This is a placeholder PDF report for Student ID: " + studentId;
+        return reportContent.getBytes();
+    }}
+}

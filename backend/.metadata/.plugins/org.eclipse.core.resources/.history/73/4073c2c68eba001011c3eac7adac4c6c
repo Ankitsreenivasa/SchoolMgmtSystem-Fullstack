@@ -1,0 +1,93 @@
+package com.school.management.system.service.implementation;
+
+import com.school.management.system.entity.Fees;
+import com.school.management.system.entity.Student;
+import com.school.management.system.entity.Teacher;
+import com.school.management.system.payload.response.FeeDetailsDTO;
+import com.school.management.system.repository.FeesRepository;
+import com.school.management.system.repository.StudentRepository;
+import com.school.management.system.repository.TeacherRepository;
+import com.school.management.system.service.AdminService;
+import com.school.management.system.service.EmailService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+public class AdminServiceImpl implements AdminService {
+
+    @Autowired
+    private StudentRepository studentRepository;
+
+    @Autowired
+    private TeacherRepository teacherRepository;
+    
+    @Autowired
+    private EmailService emailService;
+    
+    @Autowired
+    private FeesRepository feesRepository;
+
+    @Override
+    public Map<String, Long> getDashboardStats() {
+        Map<String, Long> stats = new HashMap<>();
+        stats.put("totalStudents", studentRepository.count());
+        stats.put("totalTeachers", teacherRepository.count());
+        // Add more stats (e.g., total fees collected)
+        return stats;
+    }
+
+    @Override
+    public Student createStudent(Student student) {
+        // Business logic for creating a student
+        return studentRepository.save(student);
+    }
+
+    @Override
+    public List<Student> getAllStudents() {
+        return studentRepository.findAll();
+    }
+
+    @Override
+    public Teacher createTeacher(Teacher teacher) {
+        // Logic to set a temporary password and send credentials
+        String temporaryPassword = UUID.randomUUID().toString().substring(0, 8);
+        // You would typically hash this password before saving
+        // teacher.getUser().setPassword(passwordEncoder.encode(temporaryPassword));
+        
+        Teacher savedTeacher = teacherRepository.save(teacher);
+        
+        // Send credentials via email
+        emailService.sendCredentialsEmail(savedTeacher.getEmail(), savedTeacher.getUser().getUsername(), temporaryPassword);
+        
+        return savedTeacher;
+    }
+
+    @Override
+    public List<Teacher> getAllTeachers() {
+        return teacherRepository.findAll();
+    }
+    
+    @Override
+    public List<FeeDetailsDTO> getAllFeeDetails() {
+        List<Fees> allFees = feesRepository.findAll();
+        return allFees.stream()
+            .map(fee -> new FeeDetailsDTO(
+                fee.getStudent().getId(),
+                fee.getStudent().getFirstName() + " " + fee.getStudent().getLastName(),
+                fee.getStudent().getClassDetails() != null ? fee.getStudent().getClassDetails().getClassName() : "N/A",
+                fee.getTotalAmount(),
+                fee.getAmountPaid(),
+                fee.getBalanceAmount(),
+                fee.getDueDate(),
+                fee.getStatus()
+            ))
+            .collect(Collectors.toList());
+    }
+}
+}

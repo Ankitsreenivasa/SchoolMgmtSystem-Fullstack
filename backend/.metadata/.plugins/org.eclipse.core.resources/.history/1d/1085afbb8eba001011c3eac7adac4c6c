@@ -1,0 +1,15 @@
+package com.school.management.system.service;
+
+import com.school.management.system.entity.Student;
+import com.school.management.system.entity.Teacher;
+import java.util.List;
+import java.util.Map;
+
+public interface AdminService {
+    Map<String, Long> getDashboardStats();
+    Student createStudent(Student student);
+    List<Student> getAllStudents();
+    Teacher createTeacher(Teacher teacher);
+    List<Teacher> getAllTeachers();
+    // Add other management methods for classes, subjects, etc.
+}

@@ -1,0 +1,84 @@
+package com.school.management.system.controller;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import com.school.management.system.payload.response.FeeDetailsDTO;
+import com.school.management.system.payload.response.MessageResponse;
+import com.school.management.system.service.AdminService;
+import com.school.management.system.service.FeesService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+@CrossOrigin(origins = "*", maxAge = 3600)
+@RestController
+@RequestMapping("/api/admin")
+@PreAuthorize("hasRole('ADMIN')")
+public class AdminController {
+	
+	@Autowired
+    private AdminService adminService;
+    @Autowired
+    private FeesService feesService;
+
+    // Dashboard Stats Endpoint
+    @GetMapping("/dashboard/stats")
+    public ResponseEntity<?> getDashboardStats() {
+        // TODO: Call AdminService to get stats (total students, teachers, etc.)
+        return ResponseEntity.ok("Admin Dashboard Stats");
+    }
+
+    // --- Student Management ---
+    @PostMapping("/students")
+    public ResponseEntity<?> addStudent(/* DTO here */) {
+        // TODO: Call AdminService to create a new student
+        return ResponseEntity.ok("Student added successfully");
+    }
+
+    @GetMapping("/students")
+    public ResponseEntity<?> getAllStudents() {
+        // TODO: Call AdminService to get all students
+        return ResponseEntity.ok("List of all students");
+    }
+
+    // --- Teacher Management ---
+    @PostMapping("/teachers")
+    public ResponseEntity<?> addTeacher(/* DTO here */) {
+        // TODO: Call AdminService to create a new teacher and send credentials
+        return ResponseEntity.ok("Teacher added successfully and credentials sent");
+    }
+    
+    @GetMapping("/teachers")
+    public ResponseEntity<?> getAllTeachers() {
+        // TODO: Call AdminService to fetch all teachers
+        return ResponseEntity.ok("List of all teachers");
+    }
+
+    // --- Class Management ---
+    @PostMapping("/classes")
+    public ResponseEntity<?> createClass(/* DTO here */) {
+        // TODO: Call AdminService to create a new class
+        return ResponseEntity.ok("Class created successfully");
+    }
+
+    // --- Subject Management ---
+    @PostMapping("/subjects")
+    public ResponseEntity<?> createSubject(/* DTO here */) {
+        // TODO: Call AdminService to create a new subject
+        return ResponseEntity.ok("Subject created successfully");
+    }
+
+    // --- Fees Management ---
+    @GetMapping("/fees")
+    public ResponseEntity<List<FeeDetailsDTO>> getAllFees() {
+        List<FeeDetailsDTO> feeDetails = adminService.getAllFeeDetails();
+        return ResponseEntity.ok(feeDetails);
+    }
+
+    @PostMapping("/fees/reminder/{studentId}")
+    public ResponseEntity<?> sendFeeReminder(@PathVariable Long studentId) {
+        feesService.sendFeeReminder(studentId);
+        return ResponseEntity.ok(new MessageResponse("Fee reminder sent successfully to parent."));
+    }
+}

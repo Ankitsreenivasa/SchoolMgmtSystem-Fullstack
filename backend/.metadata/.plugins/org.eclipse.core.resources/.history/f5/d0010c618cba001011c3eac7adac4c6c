@@ -1,0 +1,9 @@
+package com.school.management.system.service;
+
+import com.school.management.system.entity.Student;
+import java.util.Map;
+
+public interface ParentService {
+    Map<String, Object> getChildDashboard(Long parentId);
+    Student updateChildInfo(Student student);
+}

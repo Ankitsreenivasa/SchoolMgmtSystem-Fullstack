@@ -1,0 +1,382 @@
+package com.school.management.system.service.implementation;
+
+import com.school.management.system.entity.ClassDetails;
+import com.school.management.system.entity.Fees;
+import com.school.management.system.entity.Parent;
+import com.school.management.system.entity.Student;
+import com.school.management.system.entity.Teacher;
+import com.school.management.system.payload.request.StudentRequestDTO;
+import com.school.management.system.payload.request.StudentWithParentDTO;
+import com.school.management.system.payload.response.DashboardStatsDTO;
+import com.school.management.system.payload.response.FeeDetailsDTO;
+import com.school.management.system.repository.ClassDetailsRepository;
+import com.school.management.system.repository.FeesRepository;
+import com.school.management.system.repository.ParentRepository;
+import com.school.management.system.repository.StudentRepository;
+import com.school.management.system.repository.TeacherRepository;
+import com.school.management.system.repository.UserRepository;
+import com.school.management.system.service.AdminService;
+import com.school.management.system.service.EmailService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import com.school.management.system.entity.Role;
+import com.school.management.system.entity.User;
+import com.school.management.system.payload.request.ClassRequestDTO;
+import com.school.management.system.payload.request.TeacherRequestDTO;
+import com.school.management.system.repository.RoleRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import java.util.Collections;
+import java.util.UUID;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+import javax.transaction.Transactional;
+
+@Service
+public class AdminServiceImpl implements AdminService {
+	
+	@Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private StudentRepository studentRepository;
+
+    @Autowired
+    private TeacherRepository teacherRepository;
+    
+    @Autowired
+    private EmailService emailService;
+    
+    @Autowired
+    private FeesRepository feesRepository;
+    
+    @Autowired
+    private ParentRepository parentRepository;  
+    
+    @Autowired
+    private ClassDetailsRepository classDetailsRepository;
+    
+    @Autowired private RoleRepository roleRepository;
+    @Autowired private PasswordEncoder passwordEncoder;    
+    
+
+    @Override
+    public DashboardStatsDTO getDashboardStats() {
+        long studentCount = studentRepository.count();
+        long teacherCount = teacherRepository.count();
+        return new DashboardStatsDTO(studentCount, teacherCount);
+    }
+    
+//    @Override
+//    @Transactional
+//    public Student createStudent(StudentRequestDTO studentDTO) {
+//        Parent parent = parentRepository.findById(studentDTO.getParentId())
+//            .orElseThrow(() -> new RuntimeException("Error: Parent not found."));
+//        ClassDetails classDetails = classDetailsRepository.findById(studentDTO.getClassId())
+//            .orElseThrow(() -> new RuntimeException("Error: Class not found."));
+//
+//        Student student = new Student();
+//        student.setFirstName(studentDTO.getFirstName());
+//        student.setLastName(studentDTO.getLastName());
+//        student.setDob(studentDTO.getDob());
+//        student.setGender(studentDTO.getGender());
+//        student.setParent(parent);
+//        student.setClassDetails(classDetails);
+//
+//        return studentRepository.save(student);
+//    }
+    
+    @Override
+    @Transactional
+    public Student createStudent(StudentWithParentDTO dto) {
+        // --- Step 1: Create a User account for the new Parent ---
+        if (userRepository.existsByUsername(dto.getParentUsername())) {
+            throw new RuntimeException("Error: Parent username is already taken!");
+        }
+        if (userRepository.existsByEmail(dto.getParentEmail())) {
+            throw new RuntimeException("Error: Parent email is already in use!");
+        }
+
+        String tempPassword = UUID.randomUUID().toString().substring(0, 8);
+        Role parentRole = roleRepository.findByName(Role.ERole.ROLE_PARENT)
+                .orElseThrow(() -> new RuntimeException("Error: Role 'PARENT' is not found."));
+
+        User user = new User();
+        user.setUsername(dto.getParentUsername());
+        user.setEmail(dto.getParentEmail());
+        user.setPassword(passwordEncoder.encode(tempPassword));
+        user.setRoles(Collections.singleton(parentRole));
+        User savedUser = userRepository.save(user);
+
+        // --- Step 2: Create the Parent profile ---
+        Parent parent = new Parent();
+        parent.setName(dto.getParentName());
+        parent.setEmail(dto.getParentEmail());
+        parent.setPhone(dto.getParentPhone());
+        parent.setUser(savedUser);
+        Parent savedParent = parentRepository.save(parent);
+
+        // --- Step 3: Find the Class ---
+        ClassDetails classDetails = classDetailsRepository.findById(dto.getClassId())
+                .orElseThrow(() -> new RuntimeException("Error: Class not found."));
+
+        // --- Step 4: Create the Student and link everything ---
+        Student student = new Student();
+        student.setFirstName(dto.getFirstName());
+        student.setLastName(dto.getLastName());
+        student.setDob(dto.getDob());
+        student.setGender(dto.getGender());
+        student.setParent(savedParent); // Link to the newly created parent
+        student.setClassDetails(classDetails);
+        Student savedStudent = studentRepository.save(student);
+
+        // --- Step 5: Email the parent their credentials ---
+        emailService.sendCredentialsEmail(parent.getEmail(), user.getUsername(), tempPassword);
+
+        
+        return savedStudent;
+    }
+
+    @Override
+    public List<Student> getAllStudents() {
+        return studentRepository.findAll();
+    }
+    
+    @Override
+    @Transactional
+    public Student updateStudent(Long studentId, StudentRequestDTO studentDTO) {
+        Student student = studentRepository.findById(studentId)
+            .orElseThrow(() -> new RuntimeException("Error: Student not found."));
+        
+        Parent parent = parentRepository.findById(studentDTO.getParentId())
+            .orElseThrow(() -> new RuntimeException("Error: Parent not found."));
+        ClassDetails classDetails = classDetailsRepository.findById(studentDTO.getClassId())
+            .orElseThrow(() -> new RuntimeException("Error: Class not found."));
+
+        student.setFirstName(studentDTO.getFirstName());
+        student.setLastName(studentDTO.getLastName());
+        student.setDob(studentDTO.getDob());
+        student.setGender(studentDTO.getGender());
+        student.setParent(parent);
+        student.setClassDetails(classDetails);
+
+        return studentRepository.save(student);
+    }
+
+    @Override
+    public void deleteStudent(Long studentId) {
+        if (!studentRepository.existsById(studentId)) {
+            throw new RuntimeException("Error: Student not found.");
+        }
+        studentRepository.deleteById(studentId);
+    }
+
+    @Override
+    public Teacher createTeacher(Teacher teacher) {
+        // Logic to set a temporary password and send credentials
+        String temporaryPassword = UUID.randomUUID().toString().substring(0, 8);
+        // You would typically hash this password before saving
+        // teacher.getUser().setPassword(passwordEncoder.encode(temporaryPassword));
+        
+        Teacher savedTeacher = teacherRepository.save(teacher);
+        
+        // Send credentials via email
+        emailService.sendCredentialsEmail(savedTeacher.getEmail(), savedTeacher.getUser().getUsername(), temporaryPassword);
+        
+        return savedTeacher;
+    }
+
+    @Override
+    @Transactional
+    public Teacher createTeacher(TeacherRequestDTO teacherDTO) {
+        if (userRepository.existsByUsername(teacherDTO.getUsername())) {
+            throw new RuntimeException("Error: Username is already taken!");
+        }
+        if (userRepository.existsByEmail(teacherDTO.getEmail())) {
+            throw new RuntimeException("Error: Email is already in use!");
+        }
+
+        // --- Create a User account for the teacher ---
+        String tempPassword = UUID.randomUUID().toString().substring(0, 8);
+        Role teacherRole = roleRepository.findByName(Role.ERole.ROLE_TEACHER)
+                .orElseThrow(() -> new RuntimeException("Error: Role 'TEACHER' is not found."));
+
+        User user = new User();
+        user.setUsername(teacherDTO.getUsername());
+        user.setEmail(teacherDTO.getEmail());
+        user.setPassword(passwordEncoder.encode(tempPassword));
+        user.setRoles(Collections.singleton(teacherRole));
+        User savedUser = userRepository.save(user);
+
+        // --- Create the Teacher profile and link it to the User ---
+        Teacher teacher = new Teacher();
+        teacher.setName(teacherDTO.getName());
+        teacher.setEmail(teacherDTO.getEmail());
+        teacher.setSubject(teacherDTO.getSubject());
+        teacher.setUser(savedUser);
+        Teacher savedTeacher = teacherRepository.save(teacher);
+        
+        // --- Send credentials to the teacher's email ---
+        emailService.sendCredentialsEmail(teacher.getEmail(), user.getUsername(), tempPassword);
+
+        if (teacherDTO.getClassId() != null) {
+            ClassDetails classDetails = classDetailsRepository.findById(teacherDTO.getClassId())
+                    .orElseThrow(() -> new RuntimeException("Error: Class not found for assignment."));
+            
+            // Check if the class is already assigned to another teacher
+            if (classDetails.getTeacher() != null) {
+                throw new RuntimeException("Error: Class is already assigned to another teacher.");
+            }
+            // savedTeacher is the Teacher object created in the existing logic
+            classDetails.setTeacher(savedTeacher); 
+            classDetailsRepository.save(classDetails);
+        }
+
+        return savedTeacher; // The existing return
+    }
+    
+    @Override
+    @Transactional
+    public Teacher updateTeacher(Long teacherId, TeacherRequestDTO teacherDTO) {
+        Teacher teacher = teacherRepository.findById(teacherId)
+                .orElseThrow(() -> new RuntimeException("Teacher not found."));
+
+        // Update basic details
+        teacher.setName(teacherDTO.getName());
+        teacher.setSubject(teacherDTO.getSubject());
+        
+        // You might want to handle email/username changes more carefully
+        // For now, we'll assume they don't change or handle them simply
+        teacher.setEmail(teacherDTO.getEmail());
+        teacher.getUser().setEmail(teacherDTO.getEmail());
+        
+        // Handle optional class assignment change
+        if (teacherDTO.getClassId() != null) {
+            ClassDetails classDetails = classDetailsRepository.findById(teacherDTO.getClassId())
+                    .orElseThrow(() -> new RuntimeException("Class not found."));
+            classDetails.setTeacher(teacher);
+            classDetailsRepository.save(classDetails);
+        } else {
+            // If classId is null, we need to un-assign the teacher from any class they might lead
+            classDetailsRepository.findByTeacherId(teacherId).ifPresent(classDetails -> {
+                classDetails.setTeacher(null);
+                classDetailsRepository.save(classDetails);
+            });
+        }
+        
+        return teacherRepository.save(teacher);
+    }
+    
+    @Override
+    public void deleteTeacher(Long teacherId) {
+        Teacher teacher = teacherRepository.findById(teacherId)
+                .orElseThrow(() -> new RuntimeException("Teacher not found."));
+
+        // With bidirectional mapping, setting this to null is often sufficient
+        // before deleting the teacher, though deleting the user is still key.
+        if (teacher.getClassDetails() != null) {
+            teacher.getClassDetails().setTeacher(null);
+        }
+        
+        userRepository.delete(teacher.getUser()); // Delete the associated user
+        teacherRepository.delete(teacher); // Then delete the teacher
+    }
+
+    
+    @Override
+    public List<Teacher> getAllTeachers() {
+        return teacherRepository.findAll();
+    }
+    
+    @Override
+    public List<Teacher> getUnassignedTeachers() {
+    	return teacherRepository.findByClassDetailsIsNull();
+    }
+    
+    @Override
+    public List<FeeDetailsDTO> getAllFeeDetails() {
+        List<Fees> allFees = feesRepository.findAll();
+        return allFees.stream()
+            .map(fee -> new FeeDetailsDTO(
+                fee.getStudent().getId(),
+                fee.getStudent().getFirstName() + " " + fee.getStudent().getLastName(),
+                fee.getStudent().getClassDetails() != null ? fee.getStudent().getClassDetails().getClassName() : "N/A",
+                fee.getTotalAmount(),
+                fee.getAmountPaid(),
+                fee.getBalanceAmount(),
+                fee.getDueDate(),
+                fee.getStatus()
+            ))
+            .collect(Collectors.toList());
+    }
+    
+ // --- Class Management ---
+    @Override
+    public List<ClassDetails> getAllClasses() {
+        return classDetailsRepository.findAll();
+    }
+    
+    @Override
+    @Transactional
+    public ClassDetails createClass(ClassRequestDTO classDTO) {
+        // Check if class and section combo already exists
+        if (classDetailsRepository.existsByClassNameAndSection(classDTO.getClassName(), classDTO.getSection())) {
+            throw new RuntimeException("Error: Class and Section combination already exists.");
+        }
+        
+        Teacher teacher = teacherRepository.findById(classDTO.getTeacherId())
+                .orElseThrow(() -> new RuntimeException("Error: Teacher not found for assignment."));
+
+        // Check if this teacher is already assigned to another class
+        if (classDetailsRepository.existsByTeacher(teacher)) {
+            throw new RuntimeException("Error: This teacher is already assigned to another class.");
+        }
+
+        ClassDetails newClass = new ClassDetails();
+        newClass.setClassName(classDTO.getClassName());
+        newClass.setSection(classDTO.getSection());
+     // Step 1: Set the teacher on the class (the owning side)
+        newClass.setTeacher(teacher);
+        // Step 2: Set the class on the teacher (the inverse side)
+        teacher.setClassDetails(newClass);
+
+        return classDetailsRepository.save(newClass);
+    }
+
+    @Override
+    @Transactional
+    public ClassDetails updateClass(Long classId, ClassRequestDTO classDTO) {
+        ClassDetails classDetails = classDetailsRepository.findById(classId)
+                .orElseThrow(() -> new RuntimeException("Error: Class not found."));
+
+        Teacher newTeacher = teacherRepository.findById(classDTO.getTeacherId())
+                .orElseThrow(() -> new RuntimeException("Error: Teacher not found."));
+        
+        // Check if the new teacher is already assigned to a DIFFERENT class
+        classDetailsRepository.findByTeacherId(newTeacher.getId()).ifPresent(existingClass -> {
+            if (!existingClass.getId().equals(classId)) {
+                throw new RuntimeException("Error: This teacher is already assigned to another class.");
+            }
+        });
+
+        classDetails.setClassName(classDTO.getClassName());
+        classDetails.setSection(classDTO.getSection());
+        classDetails.setTeacher(newTeacher);
+
+        return classDetailsRepository.save(classDetails);
+    }
+    
+    @Override
+    public void deleteClass(Long classId) {
+        if (!classDetailsRepository.existsById(classId)) {
+            throw new RuntimeException("Error: Class not found.");
+        }
+        // You might want to add a check here to prevent deleting a class that has students assigned
+        classDetailsRepository.deleteById(classId);
+    }
+
+    
+
+
+}
